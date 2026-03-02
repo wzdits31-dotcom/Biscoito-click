@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍪 Cookie Clicker 3D ULTRA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;900&display=swap');
+
+  :root {
+    --gold: #FFD700;
+    --orange: #FF8C00;
+    --brown: #8B4513;
+    --cream: #FFF8DC;
+    --dark: #1a0a00;
+    --glow: #FF6B35;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #0a0005;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    color: white;
+  }
+
+  /* ===== BG 3D CANVAS ===== */
+  #bgCanvas {
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    z-index:0;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    transition: all 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.8) translateY(50px);
+  }
+
+  /* ===== MENU SCREEN ===== */
+  #menuScreen {
+    background: radial-gradient(ellipse at center, rgba(139,69,19,0.4) 0%, rgba(10,0,5,0.9) 70%);
+  }
+
+  .menu-cookie {
+    font-size: 120px;
+    animation: floatBounce 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px #FF8C00) drop-shadow(0 0 60px #FFD700);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .menu-cookie:active { transform: scale(0.9); }
+
+  @keyframes floatBounce {
+    0%,100% { transform: translateY(0) rotate(-5deg) scale(1); }
+    50% { transform: translateY(-20px) rotate(5deg) scale(1.05); }
+  }
+
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 72px;
+    background: linear-gradient(135deg, #FFD700, #FF8C00, #FF4500);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 4px 20px rgba(255,140,0,0.8));
+    margin: 10px 0;
+    animation: titlePulse 2s ease-in-out infinite;
+  }
+
+  @keyframes titlePulse {
+    0%,100% { filter: drop-shadow(0 4px 20px rgba(255,140,0,0.8)); }
+    50% { filter: drop-shadow(0 4px 40px rgba(255,215,0,1)); }
+  }
+
+  .subtitle {
+    font-size: 20px;
+    color: #FFD700;
+    opacity: 0.8;
+    margin-bottom: 40px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .btn-play {
+    font-family: 'Fredoka One', cursive;
+    font-size: 36px;
+    padding: 20px 80px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #FF8C00, #FF4500);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 10px 40px rgba(255,100,0,0.5), 0 0 0 0 rgba(255,140,0,0.7);
+    animation: playPulse 1.5s ease-in-out infinite;
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-play::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #FFD700, #FF8C00, #FF4500, #FFD700);
+    z-index: -1;
+    animation: rotateBorder 3s linear infinite;
+  }
+
+  @keyframes rotateBorder {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes playPulse {
+    0%,100% { box-shadow: 0 10px 40px rgba(255,100,0,0.5), 0 0 0 0 rgba(255,140,0,0.7); }
+    50% { box-shadow: 0 10px 60px rgba(255,100,0,0.8), 0 0 0 15px rgba(255,140,0,0); }
+  }
+
+  .btn-play:hover { transform: scale(1.05) translateY(-3px); }
+  .btn-play:active { transform: scale(0.96); }
+
+  /* ===== GAME SCREEN ===== */
+  #gameScreen {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* LEFT PANEL */
+  #leftPanel {
+    width: 280px;
+    min-width: 280px;
+    background: rgba(20,8,0,0.85);
+    backdrop-filter: blur(20px);
+    border-right: 2px solid rgba(255,140,0,0.3);
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    gap: 10px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+
+  /* CENTER */
+  #centerPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* RIGHT PANEL */
+  #rightPanel {
+    width: 300px;
+    min-width: 300px;
+    background: rgba(20,8,0,0.85);
+    backdrop-filter: blur(20px);
+    border-left: 2px solid rgba(255,140,0,0.3);
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    gap: 8px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+
+  /* COINS DISPLAY */
+  .coins-display {
+    text-align: center;
+    padding: 15px;
+    background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,140,0,0.1));
+    border-radius: 15px;
+    border: 1px solid rgba(255,215,0,0.4);
+  }
+
+  .coins-amount {
+    font-family: 'Fredoka One', cursive;
+    font-size: 32px;
+    color: #FFD700;
+    text-shadow: 0 0 20px rgba(255,215,0,0.8);
+    line-height: 1;
+  }
+
+  .coins-label {
+    font-size: 12px;
+    color: #FF8C00;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .cps-label {
+    font-size: 14px;
+    color: #FFD700;
+    opacity: 0.7;
+    margin-top: 3px;
+  }
+
+  /* MAIN COOKIE 3D */
+  #mainCookieContainer {
+    perspective: 1000px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  #mainCookie {
+    font-size: 200px;
+    display: block;
+    transform-style: preserve-3d;
+    transition: transform 0.1s;
+    animation: cookieSpin3D 8s ease-in-out infinite;
+    filter: drop-shadow(0 0 40px #FF8C00) drop-shadow(0 20px 60px rgba(0,0,0,0.8));
+    user-select: none;
+    line-height: 1;
+  }
+
+  @keyframes cookieSpin3D {
+    0% { transform: rotateY(0deg) rotateX(5deg); }
+    25% { transform: rotateY(15deg) rotateX(0deg); }
+    50% { transform: rotateY(0deg) rotateX(-5deg); }
+    75% { transform: rotateY(-15deg) rotateX(0deg); }
+    100% { transform: rotateY(0deg) rotateX(5deg); }
+  }
+
+  #mainCookieContainer:active #mainCookie {
+    transform: rotateY(0deg) rotateX(30deg) scale(0.92) !important;
+    animation-play-state: paused;
+    filter: drop-shadow(0 0 80px #FFD700) drop-shadow(0 5px 20px rgba(0,0,0,0.8));
+  }
+
+  /* CLICK PARTICLES */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    font-family: 'Fredoka One', cursive;
+    font-size: 24px;
+    color: #FFD700;
+    text-shadow: 0 0 10px #FF8C00;
+    animation: particleFly 1.2s ease-out forwards;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.5); }
+  }
+
+  .cookie-crumb {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    font-size: 20px;
+    animation: crumbFly 1s ease-out forwards;
+  }
+
+  @keyframes crumbFly {
+    0% { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(720deg) scale(0); }
+  }
+
+  /* PANEL TITLE */
+  .panel-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 18px;
+    color: #FFD700;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,215,0,0.3);
+    padding-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* SHOP ITEMS */
+  .shop-item {
+    background: linear-gradient(135deg, rgba(40,15,0,0.9), rgba(60,20,0,0.8));
+    border: 1px solid rgba(255,140,0,0.3);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .shop-item::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,215,0,0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .shop-item:hover {
+    transform: translateX(5px) scale(1.02);
+    border-color: rgba(255,215,0,0.6);
+    box-shadow: 0 5px 20px rgba(255,140,0,0.3);
+  }
+
+  .shop-item:hover::before { opacity: 1; }
+
+  .shop-item:active { transform: scale(0.97); }
+
+  .shop-item.locked {
+    opacity: 0.5;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+  }
+
+  .shop-item.locked:hover { transform: none; box-shadow: none; }
+
+  .item-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .item-emoji { font-size: 28px; }
+
+  .item-info { flex: 1; }
+
+  .item-name {
+    font-weight: 700;
+    font-size: 13px;
+    color: #FFF;
+  }
+
+  .item-desc {
+    font-size: 11px;
+    color: rgba(255,200,100,0.7);
+    line-height: 1.3;
+  }
+
+  .item-cost {
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    color: #FFD700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .item-count {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    background: rgba(255,140,0,0.8);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    color: white;
+  }
+
+  /* UPGRADES */
+  .upgrade-item {
+    background: linear-gradient(135deg, rgba(0,30,60,0.9), rgba(0,50,80,0.8));
+    border: 1px solid rgba(100,200,255,0.3);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .upgrade-item:hover {
+    transform: translateX(-5px) scale(1.02);
+    border-color: rgba(100,200,255,0.7);
+    box-shadow: 0 5px 20px rgba(0,150,255,0.3);
+  }
+
+  .upgrade-item:active { transform: scale(0.97); }
+  .upgrade-item.locked { opacity: 0.5; cursor: not-allowed; }
+  .upgrade-item.locked:hover { transform: none; }
+
+  .upgrade-item .item-cost { color: #00BFFF; }
+
+  /* MULTIPLIER DISPLAY */
+  .multiplier-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #FF0080, #7B00FF);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    color: white;
+    margin-top: 3px;
+  }
+
+  /* NOTIFICATION */
+  .notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: linear-gradient(135deg, #FF8C00, #FF4500);
+    color: white;
+    font-family: 'Fredoka One', cursive;
+    font-size: 20px;
+    padding: 12px 30px;
+    border-radius: 30px;
+    box-shadow: 0 10px 30px rgba(255,100,0,0.5);
+    z-index: 1000;
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+
+  .notification.show { transform: translateX(-50%) translateY(0); }
+
+  /* STATS */
+  .stats-box {
+    background: rgba(255,215,0,0.05);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    color: rgba(255,215,0,0.7);
+  }
+
+  .stats-box div { margin: 3px 0; }
+  .stats-box span { color: #FFD700; font-weight: 700; }
+
+  /* CLICK POWER INDICATOR */
+  #clickPower {
+    font-family: 'Fredoka One', cursive;
+    font-size: 22px;
+    color: #FF8C00;
+    text-align: center;
+    text-shadow: 0 0 15px rgba(255,140,0,0.6);
+    margin-top: 10px;
+  }
+
+  /* BOOST ACTIVE INDICATOR */
+  #boostIndicator {
+    font-family: 'Fredoka One', cursive;
+    font-size: 18px;
+    color: #FF00FF;
+    text-align: center;
+    text-shadow: 0 0 20px #FF00FF;
+    animation: boostBlink 0.5s ease-in-out infinite;
+    display: none;
+    margin-top: 5px;
+  }
+
+  @keyframes boostBlink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,140,0,0.4); border-radius: 2px; }
+
+  /* GOLD RAIN */
+  .gold-coin {
+    position: fixed;
+    font-size: 24px;
+    pointer-events: none;
+    z-index: 999;
+    animation: coinDrop var(--dur) ease-in forwards;
+    left: var(--x);
+    top: -50px;
+  }
+
+  @keyframes coinDrop {
+    0% { top: -50px; opacity: 1; transform: rotate(0deg); }
+    100% { top: 110vh; opacity: 0; transform: rotate(var(--rot)); }
+  }
+
+  /* PROGRESS BAR */
+  .milestone-bar {
+    background: rgba(255,215,0,0.1);
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+
+  .milestone-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #FFD700, #FF8C00);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 10px rgba(255,215,0,0.5);
+  }
+
+  .milestone-label {
+    font-size: 10px;
+    color: rgba(255,215,0,0.6);
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* RIPPLE */
+  .ripple {
+    position: fixed;
+    border-radius: 50%;
+    border: 3px solid rgba(255,215,0,0.6);
+    pointer-events: none;
+    z-index: 998;
+    animation: rippleOut 0.8s ease-out forwards;
+  }
+
+  @keyframes rippleOut {
+    0% { width: 0; height: 0; opacity: 1; }
+    100% { width: 200px; height: 200px; opacity: 0; }
+  }
+
+  /* AUTO-COOKIES FLOATING */
+  .auto-cookie {
+    position: fixed;
+    pointer-events: none;
+    z-index: 998;
+    font-size: 20px;
+    animation: autoCookieMove var(--dur) linear forwards;
+  }
+
+  @keyframes autoCookieMove {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+  }
+
+  /* MENU PARTICLES BG */
+  .menu-star {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1;
+    font-size: var(--size);
+    opacity: var(--op);
+    animation: starFloat var(--dur) linear infinite;
+    left: var(--x);
+    top: var(--y);
+  }
+
+  @keyframes starFloat {
+    0% { transform: translateY(0) rotate(0deg); opacity: var(--op); }
+    100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* SECTION SEPARATOR */
+  .sep {
+    border: none;
+    border-top: 1px solid rgba(255,140,0,0.2);
+    margin: 5px 0;
+  }
+
+</style>
+</head>
+<body>
+
+<!-- 3D Background Canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- MENU SCREEN -->
+<div class="screen" id="menuScreen">
+  <div class="menu-cookie" id="menuCookieEmoji">🍪</div>
+  <div class="game-title">COOKIE 3D</div>
+  <div class="subtitle">✨ Clicker Ultra ✨</div>
+  <button class="btn-play" id="btnPlay">▶ JOGAR</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen hidden" id="gameScreen">
+  <!-- LEFT: UPGRADES / BOOSTS -->
+  <div id="leftPanel">
+    <div class="panel-title">⚡ MELHORIAS</div>
+    <div class="coins-display">
+      <div class="coins-amount" id="coinsDisplay">0</div>
+      <div class="coins-label">🪙 Moedas</div>
+      <div class="cps-label" id="cpsDisplay">0 /seg</div>
+    </div>
+    <div class="stats-box">
+      <div>Total cliques: <span id="totalClicks">0</span></div>
+      <div>Total ganho: <span id="totalEarned">0</span></div>
+      <div>Mult. clique: <span id="clickMultStat">x1</span></div>
+    </div>
+    <hr class="sep">
+    <div class="panel-title">🚀 BOOSTS</div>
+    <div id="boostList"></div>
+    <hr class="sep">
+    <div class="panel-title">⬆️ UPGRADES</div>
+    <div id="upgradeList"></div>
+  </div>
+
+  <!-- CENTER: COOKIE -->
+  <div id="centerPanel">
+    <div id="mainCookieContainer" onclick="clickCookie(event)">
+      <span id="mainCookie">🍪</span>
+    </div>
+    <div id="clickPower">+1 por clique</div>
+    <div id="boostIndicator">⚡ BOOST 2x ATIVO!</div>
+  </div>
+
+  <!-- RIGHT: SHOP -->
+  <div id="rightPanel">
+    <div class="panel-title">🛒 LOJA DE BISCOITOS</div>
+    <div id="shopList"></div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notification">✅ Comprado!</div>
+
+<script>
+// ===================== AUDIO ENGINE =====================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+function playClick() {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.frequency.setValueAtTime(800 + Math.random()*400, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.1);
+  gain.gain.setValueAtTime(0.3, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+  osc.type = 'sine';
+  osc.start(); osc.stop(ctx.currentTime + 0.15);
+}
+
+function playBuy() {
+  const ctx = getAudio();
+  [523, 659, 784, 1047].forEach((f,i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = f;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.2, ctx.currentTime + i*0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.08 + 0.2);
+    osc.start(ctx.currentTime + i*0.08);
+    osc.stop(ctx.currentTime + i*0.08 + 0.2);
+  });
+}
+
+function playBoost() {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(300, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.3);
+  gain.gain.setValueAtTime(0.3, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+  osc.start(); osc.stop(ctx.currentTime + 0.5);
+}
+
+function playError() {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(200, ctx.currentTime);
+  gain.gain.setValueAtTime(0.2, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+  osc.start(); osc.stop(ctx.currentTime + 0.2);
+}
+
+// Background music
+function startBgMusic() {
+  const ctx = getAudio();
+  const melody = [261,293,329,349,392,440,493,523];
+  let step = 0;
+  function playNote() {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'triangle';
+    osc.frequency.value = melody[step % melody.length];
+    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.start(); osc.stop(ctx.currentTime + 0.4);
+    step++;
+    setTimeout(playNote, 400);
+  }
+  playNote();
+}
+
+// ===================== 3D BACKGROUND =====================
+const canvas = document.getElementById('bgCanvas');
+const ctx2d = canvas.getContext('2d');
+let W, H;
+let stars = [];
+let cookies3d = [];
+
+function resizeCanvas() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Stars
+for(let i=0;i<200;i++) {
+  stars.push({
+    x: Math.random()*2000-1000,
+    y: Math.random()*2000-1000,
+    z: Math.random()*2000,
+    s: Math.random()*2+0.5
+  });
+}
+
+// Floating 3D cookies in bg
+for(let i=0;i<15;i++) {
+  cookies3d.push({
+    x: Math.random()*W,
+    y: Math.random()*H,
+    z: Math.random()*500+100,
+    vx: (Math.random()-0.5)*0.5,
+    vy: (Math.random()-0.5)*0.3,
+    rot: Math.random()*Math.PI*2,
+    rotV: (Math.random()-0.5)*0.02,
+    size: Math.random()*30+20,
+    emoji: '🍪'
+  });
+}
+
+let bgAngle = 0;
+function drawBg() {
+  ctx2d.clearRect(0,0,W,H);
+  
+  // Deep space gradient
+  const grd = ctx2d.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H));
+  grd.addColorStop(0, '#2d0a00');
+  grd.addColorStop(0.5, '#150500');
+  grd.addColorStop(1, '#05000a');
+  ctx2d.fillStyle = grd;
+  ctx2d.fillRect(0,0,W,H);
+
+  // Stars parallax
+  bgAngle += 0.0005;
+  stars.forEach(s => {
+    s.z -= 1.5;
+    if(s.z <= 0) s.z = 2000;
+    const px = (s.x / s.z) * 500 + W/2;
+    const py = (s.y / s.z) * 500 + H/2;
+    const r = (1 - s.z/2000) * 3;
+    const op = (1 - s.z/2000);
+    ctx2d.save();
+    ctx2d.globalAlpha = op * 0.8;
+    ctx2d.fillStyle = `hsl(${30+s.s*20}, 80%, 90%)`;
+    ctx2d.beginPath();
+    ctx2d.arc(px, py, r*s.s, 0, Math.PI*2);
+    ctx2d.fill();
+    ctx2d.restore();
+  });
+
+  // Nebula effect
+  const t = Date.now() * 0.0005;
+  for(let i=0;i<3;i++) {
+    const nx = W * (0.3 + i*0.2) + Math.sin(t+i)*100;
+    const ny = H * 0.5 + Math.cos(t*0.7+i)*80;
+    const ng = ctx2d.createRadialGradient(nx,ny,0,nx,ny,200+i*50);
+    const colors = ['rgba(255,60,0,0.05)','rgba(120,0,255,0.04)','rgba(255,150,0,0.05)'];
+    ng.addColorStop(0, colors[i]);
+    ng.addColorStop(1, 'transparent');
+    ctx2d.fillStyle = ng;
+    ctx2d.fillRect(0,0,W,H);
+  }
+
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ===================== GAME STATE =====================
+let coins = 0;
+let totalEarned = 0;
+let totalClicks = 0;
+let clickPower = 1;
+let cps = 0; // cookies per second
+let clickMultiplier = 1;
+let boostActive = false;
+let boostTimer = 0;
+
+// SHOP ITEMS (auto-generators)
+const shopItems = [
+  { id:'cursor', name:'Cursor Mágico', emoji:'🖱️', desc:'Clica sozinho lentamente', baseCost:100, cpsVal:0.1, count:0 },
+  { id:'avozinha', name:'Avozinha', emoji:'👵', desc:'Assa biscoitos com amor', baseCost:500, cpsVal:0.5, count:0 },
+  { id:'fazenda', name:'Fazenda', emoji:'🌾', desc:'Produz ingredientes', baseCost:2000, cpsVal:3, count:0 },
+  { id:'fabrica', name:'Fábrica', emoji:'🏭', desc:'Linha de produção', baseCost:10000, cpsVal:15, count:0 },
+  { id:'mina', name:'Mina de Chocolate', emoji:'⛏️', desc:'Escava cacau puro', baseCost:50000, cpsVal:80, count:0 },
+  { id:'laboratorio', name:'Laboratório', emoji:'🔬', desc:'Biscoitos quânticos', baseCost:150000, cpsVal:300, count:0 },
+  { id:'portal', name:'Portal Dimensional', emoji:'🌀', desc:'Biscoitos de outras dimensões', baseCost:500000, cpsVal:1200, count:0 },
+  { id:'universo', name:'Fábrica Universal', emoji:'🌌', desc:'Produção cósmica infinita', baseCost:1000000, cpsVal:5000, count:0 },
+];
+
+// BOOSTS
+const boostItems = [
+  { id:'boost2x', name:'Boost 2x', emoji:'⚡', desc:'Dobra tudo por 30s', cost:200, effect:'mult2x', duration:30 },
+  { id:'boost5x', name:'Boost 5x', emoji:'🔥', desc:'5x por 20s!', cost:1500, effect:'mult5x', duration:20 },
+  { id:'goldenCookie', name:'Biscoito Dourado', emoji:'✨', desc:'Chuva de moedas!', cost:800, effect:'rain', duration:0 },
+  { id:'frenzy', name:'Frenesi!', emoji:'💥', desc:'10x cliques por 15s', cost:5000, effect:'frenzy', duration:15 },
+  { id:'megaBoost', name:'MEGA BOOST', emoji:'🚀', desc:'50x tudo por 10s!!!', cost:50000, effect:'mega', duration:10 },
+];
+
+// UPGRADES (permanent)
+const upgradeItems = [
+  { id:'betterClick', name:'Polegar Forte', emoji:'💪', desc:'+2 por clique', cost:150, bought:false, effect:'click+2' },
+  { id:'doubleClick', name:'Dois Dedos', emoji:'✌️', desc:'Clique x2', cost:1000, bought:false, effect:'clickx2' },
+  { id:'tripleClick', name:'Mão Ninja', emoji:'🥷', desc:'Clique x3', cost:8000, bought:false, effect:'clickx3' },
+  { id:'autoPlus', name:'Eficiência', emoji:'⚙️', desc:'CPS +50%', cost:3000, bought:false, effect:'cpsx1.5' },
+  { id:'autoDouble', name:'Turbo Auto', emoji:'🔧', desc:'CPS x2', cost:25000, bought:false, effect:'cpsx2' },
+  { id:'cpsTriple', name:'Ultra CPS', emoji:'🛸', desc:'CPS x3', cost:100000, bought:false, effect:'cpsx3' },
+  { id:'clickPower10', name:'Mão Divina', emoji:'🤲', desc:'+10 por clique', cost:500000, bought:false, effect:'click+10' },
+];
+
+let cpsMultiplier = 1;
+
+function getCost(item) {
+  return Math.floor(item.baseCost * Math.pow(1.15, item.count));
+}
+
+function calcCPS() {
+  let total = 0;
+  shopItems.forEach(it => { total += it.cpsVal * it.count; });
+  return total * cpsMultiplier;
+}
+
+function formatCoins(n) {
+  if(n >= 1e9) return (n/1e9).toFixed(2)+'B';
+  if(n >= 1e6) return (n/1e6).toFixed(2)+'M';
+  if(n >= 1000) return (n/1000).toFixed(1)+'K';
+  return Math.floor(n).toString();
+}
+
+// ===================== RENDER PANELS =====================
+function renderShop() {
+  const el = document.getElementById('shopList');
+  el.innerHTML = '';
+  shopItems.forEach(item => {
+    const cost = getCost(item);
+    const locked = coins < cost;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (locked ? ' locked' : '');
+    div.innerHTML = `
+      <div class="item-header">
+        <span class="item-emoji">${item.emoji}</span>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc} (+${item.cpsVal}/s cada)</div>
+        </div>
+      </div>
+      <div class="item-cost">🪙 ${formatCoins(cost)}</div>
+      ${item.count>0?`<div class="item-count">${item.count}</div>`:''}
+      <div class="milestone-bar"><div class="milestone-fill" style="width:${Math.min(100,(coins/cost*100))}%"></div></div>
+      <div class="milestone-label">${Math.min(100,Math.floor(coins/cost*100))}%</div>
+    `;
+    if(!locked) div.onclick = () => buyShopItem(item);
+    el.appendChild(div);
+  });
+}
+
+function renderBoosts() {
+  const el = document.getElementById('boostList');
+  el.innerHTML = '';
+  boostItems.forEach(item => {
+    const locked = coins < item.cost;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (locked ? ' locked' : '');
+    div.style.borderColor = 'rgba(255,0,200,0.4)';
+    div.innerHTML = `
+      <div class="item-header">
+        <span class="item-emoji">${item.emoji}</span>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+        </div>
+      </div>
+      <div class="item-cost" style="color:#FF00FF">🪙 ${formatCoins(item.cost)}</div>
+      <div class="milestone-bar"><div class="milestone-fill" style="width:${Math.min(100,(coins/item.cost*100))}%; background:linear-gradient(90deg,#FF00FF,#7B00FF)"></div></div>
+    `;
+    if(!locked) div.onclick = () => activateBoost(item);
+    el.appendChild(div);
+  });
+}
+
+function renderUpgrades() {
+  const el = document.getElementById('upgradeList');
+  el.innerHTML = '';
+  upgradeItems.forEach(item => {
+    if(item.bought) return;
+    const locked = coins < item.cost;
+    const div = document.createElement('div');
+    div.className = 'upgrade-item' + (locked ? ' locked' : '');
+    div.innerHTML = `
+      <div class="item-header">
+        <span class="item-emoji">${item.emoji}</span>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+        </div>
+      </div>
+      <div class="item-cost">🪙 ${formatCoins(item.cost)}</div>
+    `;
+    if(!locked) div.onclick = () => buyUpgrade(item, div);
+    el.appendChild(div);
+  });
+}
+
+function updateHUD() {
+  cps = calcCPS();
+  document.getElementById('coinsDisplay').textContent = formatCoins(coins);
+  document.getElementById('cpsDisplay').textContent = formatCoins(cps) + ' /seg';
+  document.getElementById('totalClicks').textContent = formatCoins(totalClicks);
+  document.getElementById('totalEarned').textContent = formatCoins(totalEarned);
+  document.getElementById('clickMultStat').textContent = 'x'+clickMultiplier;
+  document.getElementById('clickPower').textContent = `+${formatCoins(clickPower * clickMultiplier)} por clique`;
+}
+
+// ===================== ACTIONS =====================
+function buyShopItem(item) {
+  const cost = getCost(item);
+  if(coins < cost) { playError(); return; }
+  coins -= cost;
+  item.count++;
+  playBuy();
+  spawnGoldCoins();
+  showNotif(`${item.emoji} ${item.name} comprado!`);
+  updateAll();
+}
+
+function buyUpgrade(item) {
+  if(coins < item.cost) { playError(); return; }
+  coins -= item.cost;
+  item.bought = true;
+  playBuy();
+  showNotif(`⬆️ ${item.name} ativado!`);
+  applyUpgrade(item);
+  updateAll();
+}
+
+function applyUpgrade(item) {
+  if(item.effect === 'click+2') clickPower += 2;
+  if(item.effect === 'clickx2') clickMultiplier *= 2;
+  if(item.effect === 'clickx3') clickMultiplier *= 3;
+  if(item.effect === 'cpsx1.5') cpsMultiplier *= 1.5;
+  if(item.effect === 'cpsx2') cpsMultiplier *= 2;
+  if(item.effect === 'cpsx3') cpsMultiplier *= 3;
+  if(item.effect === 'click+10') clickPower += 10;
+}
+
+let activeBoostMult = 1;
+
+function activateBoost(item) {
+  if(coins < item.cost) { playError(); return; }
+  coins -= item.cost;
+  playBoost();
+  showNotif(`${item.emoji} ${item.name} ATIVADO!`);
+
+  if(item.effect === 'rain') {
+    spawnGoldRain(30);
+    const bonus = Math.floor(coins * 0.2 + 500);
+    coins += bonus;
+    totalEarned += bonus;
+    showNotif(`💰 +${formatCoins(bonus)} moedas!`);
+  } else if(item.effect === 'mult2x') {
+    activateTimedBoost(2, item.duration, `⚡ 2x ATIVO (${item.duration}s)`);
+  } else if(item.effect === 'mult5x') {
+    activateTimedBoost(5, item.duration, `🔥 5x ATIVO (${item.duration}s)`);
+  } else if(item.effect === 'frenzy') {
+    activateTimedBoost(10, item.duration, `💥 FRENESI 10x!`);
+  } else if(item.effect === 'mega') {
+    activateTimedBoost(50, item.duration, `🚀 MEGA 50x!!!!`);
+  }
+  updateAll();
+}
+
+let boostInterval = null;
+function activateTimedBoost(mult, duration, label) {
+  if(boostInterval) clearInterval(boostInterval);
+  activeBoostMult = mult;
+  boostActive = true;
+  boostTimer = duration;
+  const ind = document.getElementById('boostIndicator');
+  ind.style.display = 'block';
+  ind.textContent = `${label}`;
+  boostInterval = setInterval(() => {
+    boostTimer--;
+    ind.textContent = `${label.split('(')[0]}(${boostTimer}s)`;
+    if(boostTimer <= 0) {
+      clearInterval(boostInterval);
+      boostActive = false;
+      activeBoostMult = 1;
+      ind.style.display = 'none';
+    }
+  }, 1000);
+}
+
+function clickCookie(e) {
+  totalClicks++;
+  const earned = clickPower * clickMultiplier * activeBoostMult;
+  coins += earned;
+  totalEarned += earned;
+  playClick();
+  spawnClickParticles(e, earned);
+  spawnRipple(e);
+  updateAll();
+}
+
+function updateAll() {
+  updateHUD();
+  renderShop();
+  renderBoosts();
+  renderUpgrades();
+}
+
+// ===================== VISUAL EFFECTS =====================
+function spawnClickParticles(e, amount) {
+  const x = e.clientX, y = e.clientY;
+  // Main coin text
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.textContent = '+' + formatCoins(amount) + ' 🪙';
+  p.style.left = (x - 40) + 'px';
+  p.style.top = (y - 20) + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1200);
+
+  // Cookie crumbs
+  const crumbs = ['🟤','💛','🟠'];
+  for(let i=0;i<4;i++) {
+    const c = document.createElement('div');
+    c.className = 'cookie-crumb';
+    c.textContent = crumbs[Math.floor(Math.random()*crumbs.length)];
+    c.style.left = x + 'px';
+    c.style.top = y + 'px';
+    const angle = (Math.random()*360) * Math.PI/180;
+    const dist = 60 + Math.random()*80;
+    c.style.setProperty('--dx', Math.cos(angle)*dist+'px');
+    c.style.setProperty('--dy', Math.sin(angle)*dist+'px');
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1000);
+  }
+}
+
+function spawnRipple(e) {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = (e.clientX - 100) + 'px';
+  r.style.top = (e.clientY - 100) + 'px';
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 800);
+}
+
+function spawnGoldCoins() {
+  for(let i=0;i<8;i++) {
+    const c = document.createElement('div');
+    c.className = 'gold-coin';
+    c.textContent = '🪙';
+    c.style.setProperty('--x', Math.random()*100+'vw');
+    c.style.setProperty('--dur', (1+Math.random()*2)+'s');
+    c.style.setProperty('--rot', (Math.random()*720-360)+'deg');
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+
+function spawnGoldRain(count) {
+  for(let i=0;i<count;i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'gold-coin';
+      c.textContent = ['🪙','💰','✨','🌟'][Math.floor(Math.random()*4)];
+      c.style.setProperty('--x', Math.random()*100+'vw');
+      c.style.setProperty('--dur', (2+Math.random()*3)+'s');
+      c.style.setProperty('--rot', (Math.random()*720-360)+'deg');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }, Math.random()*2000);
+  }
+}
+
+let autoCookieInterval;
+function startAutoCookieAnim() {
+  autoCookieInterval = setInterval(() => {
+    if(cps <= 0) return;
+    const c = document.createElement('div');
+    c.className = 'auto-cookie';
+    c.textContent = '🍪';
+    c.style.left = (30 + Math.random()*40)+'vw';
+    c.style.top = (20 + Math.random()*60)+'vh';
+    const angle = Math.random()*360 * Math.PI/180;
+    c.style.setProperty('--dx', Math.cos(angle)*150+'px');
+    c.style.setProperty('--dy', Math.sin(angle)*150+'px');
+    c.style.setProperty('--dur', (1+Math.random()*1.5)+'s');
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 2500);
+  }, 600);
+}
+
+// Notification
+let notifTimeout;
+function showNotif(msg) {
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(notifTimeout);
+  notifTimeout = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ===================== MENU STARS =====================
+function spawnMenuStars() {
+  for(let i=0;i<30;i++) {
+    const s = document.createElement('div');
+    s.className = 'menu-star';
+    s.textContent = ['🌟','✨','💫','⭐','🍪'][Math.floor(Math.random()*5)];
+    s.style.setProperty('--size', (12+Math.random()*20)+'px');
+    s.style.setProperty('--op', (0.2+Math.random()*0.5));
+    s.style.setProperty('--dur', (6+Math.random()*10)+'s');
+    s.style.setProperty('--x', Math.random()*100+'vw');
+    s.style.setProperty('--y', Math.random()*100+'vh');
+    document.body.appendChild(s);
+  }
+}
+spawnMenuStars();
+
+// ===================== GAME LOOP =====================
+let lastTime = Date.now();
+function gameLoop() {
+  const now = Date.now();
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  cps = calcCPS();
+  const gained = cps * dt * activeBoostMult;
+  if(gained > 0) {
+    coins += gained;
+    totalEarned += gained;
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// Update display every 100ms
+setInterval(() => { updateHUD(); }, 100);
+// Update shop every 500ms
+setInterval(() => { renderShop(); renderBoosts(); renderUpgrades(); }, 500);
+
+// ===================== START =====================
+document.getElementById('btnPlay').addEventListener('click', () => {
+  getAudio(); // unlock audio
+  startBgMusic();
+  document.getElementById('menuScreen').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('gameScreen').classList.remove('hidden');
+    updateAll();
+    gameLoop();
+    startAutoCookieAnim();
+    spawnGoldCoins();
+    showNotif('🍪 Bem-vindo! Clique no biscoito!');
+  }, 400);
+});
+
+document.getElementById('menuCookieEmoji').addEventListener('click', () => {
+  playClick();
+});
+
+// Init render
+renderShop();
+renderBoosts();
+renderUpgrades();
+
+</script>
+</body>
+</html>
